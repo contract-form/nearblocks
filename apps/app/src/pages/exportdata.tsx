@@ -12,6 +12,7 @@ const ExportData = () => {
   const router = useRouter();
   const components = useBosComponents();
   const { address } = router.query;
+
   const updateOuterDivHeight = () => {
     if (heightRef.current) {
       const Height = heightRef.current.offsetHeight;
@@ -20,6 +21,7 @@ const ExportData = () => {
       setHeight({});
     }
   };
+
   useEffect(() => {
     updateOuterDivHeight();
     window.addEventListener('resize', updateOuterDivHeight);
@@ -28,9 +30,21 @@ const ExportData = () => {
       window.removeEventListener('resize', updateOuterDivHeight);
     };
   }, []);
+
   const onChangeHeight = () => {
     setHeight({});
   };
+
+  const onHandleDowload = (blobUrl: string, file: string): void => {
+    const a: HTMLAnchorElement = document.createElement('a');
+    a.href = blobUrl;
+    a.target = '_blank';
+    a.setAttribute('download', file);
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  };
+
   return (
     <div style={height} className="relative">
       <VmComponent
@@ -41,6 +55,8 @@ const ExportData = () => {
         props={{
           network: networkId,
           id: address,
+          onHandleDowload: onHandleDowload,
+          exportType: 'Transactions',
         }}
       />
     </div>
