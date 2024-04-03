@@ -42,7 +42,7 @@ const blockData = async (day: Dayjs) => {
   const start = msToNsTime(day.clone().startOf('day').valueOf());
   const end = msToNsTime(day.clone().add(1, 'day').startOf('day').valueOf());
 
-  const [blocks, lastBlock, gasUsed, gasFee] = await Promise.all([
+  const [blocks, lastBlock, gasUsed] = await Promise.all([
     knex('blocks')
       .where('block_timestamp', '>=', start)
       .where('block_timestamp', '<', end)
@@ -60,12 +60,6 @@ const blockData = async (day: Dayjs) => {
       .where('blocks.block_timestamp', '<', end)
       .sum({ sum: 'chunks.gas_used' })
       .first(),
-    knex('blocks')
-      .join('chunks', 'chunks.included_in_block_hash', 'blocks.block_hash')
-      .where('blocks.block_timestamp', '>=', start)
-      .where('blocks.block_timestamp', '<', end)
-      .sum({ sum: knex.raw('chunks.gas_used * blocks.gas_price') })
-      .first(),
   ]);
 
   // let supply: null | string = null;
@@ -81,7 +75,9 @@ const blockData = async (day: Dayjs) => {
   return {
     blocks: blocks?.count?.toString(),
     // circulating_supply: supply,
-    gas_fee: gasFee?.sum?.toString(),
+    gas_fee: Big(gasUsed?.sum ?? 0)
+      .mul(Big(lastBlock?.gas_price ?? 0))
+      .toString(),
     gas_used: gasUsed?.sum?.toString(),
     total_supply: lastBlock?.total_supply,
   };
@@ -95,18 +91,11 @@ const txnData = async (start: string, end: string, price?: null | string) => {
         .where('block_timestamp', '<', end)
         .count()
         .first(),
-      knex('action_receipt_actions as ara')
-        .join(
-          'execution_outcomes as eo',
-          'eo.receipt_id',
-          '=',
-          'ara.receipt_id',
-        )
-        .where('eo.executed_in_block_timestamp', '>=', start)
-        .where('eo.executed_in_block_timestamp', '<', end)
-        .where('ara.action_kind', 'IN', ['FUNCTION_CALL', 'TRANSFER'])
-        .where('eo.status', 'IN', ['SUCCESS_VALUE', 'SUCCESS_RECEIPT_ID'])
-        .sum({ sum: knex.raw("CAST(ara.args->>'deposit' as NUMERIC)") })
+      knex('action_receipt_actions')
+        .where('receipt_included_in_block_timestamp', '>=', start)
+        .where('receipt_included_in_block_timestamp', '<', end)
+        .where('action_kind', 'IN', ['FUNCTION_CALL', 'TRANSFER'])
+        .sum({ sum: knex.raw("CAST(args->>'deposit' as NUMERIC)") })
         .first(),
       knex('transactions')
         .where('block_timestamp', '>=', start)
@@ -240,29 +229,25 @@ const dayStats = async (day: Dayjs) => {
 
   console.log({ day: day.toISOString(), job: 'daily-stats' });
 
-  try {
-    const start = msToNsTime(day.clone().startOf('day').valueOf());
-    const end = msToNsTime(day.clone().add(1, 'day').startOf('day').valueOf());
+  const start = msToNsTime(day.clone().startOf('day').valueOf());
+  const end = msToNsTime(day.clone().add(1, 'day').startOf('day').valueOf());
 
-    const price = await marketData(day.clone());
-    const [block, txn, address] = await Promise.all([
-      blockData(day.clone()),
-      addressData(start, end),
-      txnData(start, end, price.near_price),
-    ]);
+  const price = await marketData(day.clone());
+  const [block, txn, address] = await Promise.all([
+    blockData(day.clone()),
+    addressData(start, end),
+    txnData(start, end, price.near_price),
+  ]);
 
-    const data = {
-      date: day.format('YYYY-MM-DD'),
-      ...price,
-      ...block,
-      ...txn,
-      ...address,
-    };
+  const data = {
+    date: day.format('YYYY-MM-DD'),
+    ...price,
+    ...block,
+    ...txn,
+    ...address,
+  };
 
-    await knex('daily_stats').insert(data);
-  } catch (error) {
-    console.log({ error, job: 'daily-stats' });
-  }
+  await knex('daily_stats').insert(data);
 };
 
 export const syncStats = async () => {
