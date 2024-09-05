@@ -5,6 +5,7 @@ import FaTimesCircle from '../Icons/FaTimesCircle';
 interface Props {
   status: boolean;
   showLabel: boolean;
+  showReceipt?: React.ReactNode;
 }
 
 const getOptions = (status: boolean) => {
@@ -48,6 +49,7 @@ const TxnStatus = (props: Props) => {
         <Icon />
         {props.showLabel && <span className="ml-2">{option.label}</span>}
       </span>
+      {props.showReceipt ? props.showReceipt : null}
     </div>
   );
 };

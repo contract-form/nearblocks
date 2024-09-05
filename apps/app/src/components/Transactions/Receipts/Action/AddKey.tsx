@@ -15,12 +15,14 @@ const AddKey = (props: TransactionActionInfo) => {
         {t ? t('txns:txn.actions.addKey.2') : 'added for'}
         <Link
           href={`/address/${props.receiver}`}
-          className="text-green-500 dark:text-green-250 font-bold hover:no-underline"
+          className="text-green-500 dark:text-green-250 font-bold hover:no-underline mx-1"
         >
           {shortenAddress(props.receiver)}
         </Link>
         {t ? t('txns:txn.actions.addKey.4') : 'with permission'}
-        <span className="font-bold">{props.args.access_key?.permission}</span>
+        <span className="font-bold ml-1">
+          {props.args.access_key?.permission}
+        </span>
       </div>
     );
   }
@@ -34,12 +36,12 @@ const AddKey = (props: TransactionActionInfo) => {
         {t ? t('txns:txn.actions.addKey.2') : 'added for'}{' '}
         <Link
           href={`/address/${props.receiver}`}
-          className="text-green-500 dark:text-green-250 font-bold hover:no-underline"
+          className="text-green-500 dark:text-green-250 font-bold hover:no-underline mx-1"
         >
           {shortenAddress(props.receiver)}
         </Link>
         {t ? t('txns:txn.actions.addKey.4') : 'with permission'}{' '}
-        <span className="font-bold">
+        <span className="font-bold ml-1">
           {props.args.access_key.permission.permission_kind}
         </span>
       </div>
@@ -52,17 +54,21 @@ const AddKey = (props: TransactionActionInfo) => {
       {t ? t('txns:txn.actions.addKey.1') : 'Access key'} (
       <span className="font-bold">{shortenHex(props.args.public_key)}</span>){' '}
       {t ? t('txns:txn.actions.addKey.2') : 'added for'}
-      {t ? t('txns:txn.actions.addKey.3') : 'contract'}
+      <span className="mx-1">
+        {t ? t('txns:txn.actions.addKey.3') : 'contract'}
+      </span>
       <Link
         href={`/address/${props.args.access_key.permission.FunctionCall.receiver_id}`}
-        className="text-green-500 dark:text-green-250 font-bold hover:no-underline"
+        className="text-green-500 dark:text-green-250 font-bold hover:no-underline mr-1"
       >
         {shortenAddress(
           props.args.access_key.permission.FunctionCall.receiver_id,
         )}
       </Link>
       {t ? t('txns:txn.actions.addKey.4') : 'with permission'}
-      {t ? t('txns:txn.actions.addKey.5') : 'to call'}
+      <span className="mx-1">
+        {t ? t('txns:txn.actions.addKey.5') : 'to call'}
+      </span>
       <span className="font-bold">
         {props.args.access_key.permission.FunctionCall.method_names.length > 0
           ? props.args.access_key.permission.FunctionCall.method_names.join(
