@@ -9,7 +9,7 @@ import { txnMethod } from '@/utils/near';
 import { TransactionInfo } from '@/utils/types';
 import useTranslation from 'next-translate/useTranslation';
 import { useRouter } from 'next/router';
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import TxnStatus from '../common/Status';
 import Link from 'next/link';
 import { Tooltip } from '@reach/tooltip';
@@ -17,13 +17,11 @@ import Filter from '../Icons/Filter';
 import Skeleton from '../skeleton/common/Skeleton';
 import Filters from '../common/Filters';
 import Download from '../Icons/Download';
-import Question from '../Icons/Question';
 import Clock from '../Icons/Clock';
 import SortIcon from '../Icons/SortIcon';
 import Table from '../common/Table';
 import ErrorMessage from '../common/ErrorMessage';
 import FaInbox from '../Icons/FaInbox';
-import SwitchButton from '../SwitchButton';
 import TimeStamp from '../common/TimeStamp';
 
 const initialForm = {
@@ -50,22 +48,6 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
   const [showAge, setShowAge] = useState(true);
   const errorMessage = t ? t('txns:noTxns') : ' No transactions found!';
   const [address, setAddress] = useState('');
-  const [showAllReceipts, setShowAllReceipts] = useState(false);
-
-  useEffect(() => {
-    const allReceipts = localStorage.getItem('showAllReceipts');
-    if (allReceipts === null) {
-      localStorage.setItem('showAllReceipts', 'false');
-    } else {
-      setShowAllReceipts(allReceipts === 'true');
-    }
-  }, []);
-
-  const handleToggle = () => {
-    const allReceipts = !showAllReceipts;
-    localStorage.setItem('showAllReceipts', allReceipts.toString());
-    setShowAllReceipts(allReceipts);
-  };
 
   const toggleShowAge = () => setShowAge((s) => !s);
 
@@ -340,29 +322,29 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
           </Menu>
         </>
       ),
-      key: 'predecessor_account_id',
+      key: 'signer_account_id',
       cell: (row: TransactionInfo) => (
         <span>
           <Tooltip
-            label={row.predecessor_account_id}
+            label={row.signer_account_id}
             className="absolute h-auto max-w-xs bg-black bg-opacity-90 z-10 text-xs text-white px-3 py-2 break-words"
           >
             <span
               className={`align-bottom text-green-500 dark:text-green-250 whitespace-nowrap p-0.5 px-1 border rounded-md ${
-                row?.predecessor_account_id === address
+                row?.signer_account_id === address
                   ? 'bg-[#FFC10740] border-[#FFC10740] dark:bg-black-200 dark:border-neargray-50 border-dashed cursor-pointer text-[#033F40]'
                   : 'text-green-500 dark:text-green-250 border-transparent'
               }`}
             >
               <Link
-                href={`/address/${row.predecessor_account_id}`}
+                href={`/address/${row.signer_account_id}`}
                 className="text-green-500 dark:text-green-250 hover:no-underline"
                 onMouseOver={(e) =>
-                  onHandleMouseOver(e, row?.predecessor_account_id)
+                  onHandleMouseOver(e, row?.signer_account_id)
                 }
                 onMouseLeave={handleMouseLeave}
               >
-                {truncateString(row.predecessor_account_id, 15, '...')}
+                {truncateString(row.signer_account_id, 15, '...')}
               </Link>
             </span>
           </Tooltip>
@@ -375,11 +357,11 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
       header: <span></span>,
       key: '',
       cell: (row: TransactionInfo) => {
-        return row.predecessor_account_id === row.receiver_account_id ? (
+        return row.signer_account_id === row.receiver_account_id ? (
           <span className="uppercase rounded w-10 py-2 h-6 flex items-center justify-center bg-green-200 dark:bg-nearblue-650/[0.15] dark:text-neargray-650 dark:border dark:border-nearblue-650/[0.25] text-white text-xs font-semibold">
             {t ? t('txns:txnSelf') : 'SELF'}
           </span>
-        ) : id === row.predecessor_account_id ? (
+        ) : id === row.signer_account_id ? (
           <span className="uppercase rounded w-10 h-6 flex items-center justify-center bg-yellow-100 dark:bg-yellow-400/[0.10] dark:text-nearyellow-400 dark:border dark:border-yellow-400/60 text-yellow-700 text-xs font-semibold">
             {t ? t('txns:txnOut') : 'OUT'}
           </span>
@@ -531,22 +513,6 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
     },
   ];
 
-  const uniqueIds: any = txns !== undefined && [
-    ...new Set(txns.map((transaction: any) => transaction.transaction_hash)),
-  ];
-
-  const filterTxns = showAllReceipts
-    ? txns
-    : txns !== undefined
-    ? uniqueIds.map((id: string) => {
-        const filteredTransactions = txns.filter(
-          (transaction: any) => transaction.transaction_hash === id,
-        );
-        const lastRow = filteredTransactions[filteredTransactions.length - 1];
-        return lastRow;
-      })
-    : txns;
-
   function removeCursor() {
     const queryParams = router.query;
     const { cursor, order, p, tab, ...rest } = queryParams;
@@ -585,7 +551,7 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
                     <>
                       <button className="hover:no-underline">
                         <Link
-                          href={`/exportdata?address=${id}`}
+                          href={`/exportdata?address=${id}&type=transactions`}
                           className="flex items-center text-nearblue-600 dark:text-neargray-10 font-medium py-2 border border-neargray-700 dark:border-black-200 px-4 rounded-md bg-white dark:bg-black-600 hover:bg-neargray-800"
                         >
                           <p>CSV Export</p>
@@ -594,25 +560,6 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
                           </span>
                         </Link>
                       </button>
-                      <div className="flex items-center space-x-2">
-                        <Tooltip
-                          label={`Toggle between Receipts Mode and All Receipts. The 'All Receipts' view shows all receipts, while the 'Receipts Mode' view only shows the last receipt of each transaction.`}
-                          className="absolute h-auto max-w-xs bg-black bg-opacity-90 z-10 text-xs text-white px-3 py-2 break-words"
-                        >
-                          <button className="hover:no-underline">
-                            <Question className="w-4 h-4 fill-current mr-1" />
-                          </button>
-                        </Tooltip>
-                        <label className="flex items-center space-x-2">
-                          <SwitchButton
-                            selected={showAllReceipts}
-                            onChange={handleToggle}
-                          />
-                          <span className="text-nearblue-600 dark:text-neargray-10 text-[15px] leading-none pr-[15px]">
-                            ALL RECEIPTS
-                          </span>
-                        </label>
-                      </div>
                     </>
                   )}
                 </div>
@@ -621,7 +568,7 @@ const Transactions = ({ txns, count, error, cursor, tab }: TxnsProps) => {
           )}
           <Table
             columns={columns}
-            data={filterTxns}
+            data={txns}
             limit={25}
             cursorPagination={true}
             cursor={cursor}
