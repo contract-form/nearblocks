@@ -2,7 +2,7 @@ import http from 'http';
 
 import { logger } from 'nb-logger';
 
-import { register } from './prom.js';
+import { register } from '#libs/prom';
 
 const PORT = 3010;
 
