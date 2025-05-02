@@ -3,7 +3,8 @@ import { logger } from 'nb-logger';
 import config from '#config';
 import { dbRead, dbWrite } from '#libs/knex';
 import sentry from '#libs/sentry';
-import { syncData } from '#services/stream';
+import { migrationCheck } from '#libs/utils';
+import { syncData } from '#services/multichain';
 
 (async () => {
   try {
@@ -11,7 +12,7 @@ import { syncData } from '#services/stream';
       { network: config.network },
       'initializing multichain indexer...',
     );
-    logger.info('syncing blockchain data...');
+    await migrationCheck();
     await syncData();
   } catch (error) {
     logger.error('aborting...');
