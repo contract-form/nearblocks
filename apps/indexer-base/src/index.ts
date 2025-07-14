@@ -4,7 +4,6 @@ import config from '#config';
 import { server } from '#libs/http';
 import { dbMigration, dbRead, dbWrite } from '#libs/knex';
 import sentry from '#libs/sentry';
-import { syncGenesis } from '#services/genesis';
 // import { syncData } from '#services/stream';
 // Temp stream from s3
 import { syncData } from '#services/tempStream';
@@ -14,8 +13,6 @@ import { syncData } from '#services/tempStream';
     logger.info({ network: config.network }, 'initializing indexer...');
     await dbMigration.migrate.latest();
     await dbMigration.destroy();
-    logger.info('syncing genesis data...');
-    await syncGenesis();
     logger.info('syncing blockchain data...');
     await syncData();
   } catch (error) {

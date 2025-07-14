@@ -5,8 +5,6 @@ import { Message } from 'nb-neardata';
 import config from '#config';
 import { dbRead, dbWrite, streamConfig } from '#libs/knex';
 import sentry from '#libs/sentry';
-import { storeAccessKeys } from '#services/accessKey';
-import { storeAccounts } from '#services/account';
 import { storeBlock } from '#services/block';
 import { storeChunks } from '#services/chunk';
 import { s3Config } from '#services/s3';
@@ -36,20 +34,8 @@ export const syncData = async () => {
     start: startBlock,
   });
 
-  let messages: Message[] = [];
-
   for await (const message of stream as AsyncIterable<Message>) {
-    const concurrency = message.block.header.height - startBlock > 100 ? 25 : 1;
-    messages.push(message);
-
-    if (messages.length >= concurrency) {
-      await Promise.all(messages.map((msg) => onMessage(msg)));
-      messages = [];
-    }
-  }
-
-  if (messages.length > 0) {
-    await Promise.all(messages.map((msg) => onMessage(msg)));
+    await onMessage(message);
   }
 };
 
@@ -61,8 +47,6 @@ export const onMessage = async (message: Message) => {
       storeBlock(dbWrite, message),
       storeChunks(dbWrite, message),
       storeTransactions(dbWrite, message),
-      storeAccounts(dbWrite, message),
-      storeAccessKeys(dbWrite, message),
     ]);
 
     await dbWrite('settings')
